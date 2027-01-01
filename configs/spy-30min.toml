@@ -1,0 +1,22 @@
+# Example: a textbook moving-average strategy, one share of SPY on a paper account.
+symbol = "SPY"
+timeframe = "30Min"                      # 1Min, 5Min, 15Min, 30Min or 1Day
+strategy = "runner.strategies:SmaCross"  # module:class, called with [params]
+state = "state/spy-30min.sqlite"         # one file per run
+history_bars = 100                       # closed bars given to the strategy
+feed = "iex"                             # "sip" needs a market data subscription
+poll_seconds = 5
+max_data_delay_seconds = 120             # a bar later than this blocks new orders
+lookup_grace_seconds = 30                # how long to look for an order after a lost answer
+
+[params]
+fast = 10
+slow = 30
+qty = 1
+
+[limits]
+max_position_qty = 1
+max_order_qty = 1
+max_order_notional = 1500
+max_daily_loss = 200                     # on the equity of the whole account
+allow_short = false
