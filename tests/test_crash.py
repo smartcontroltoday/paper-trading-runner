@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import signal
+import sqlite3
 import subprocess
 import sys
 from datetime import timedelta
@@ -147,6 +148,24 @@ def test_crash_right_after_the_broker_accepted(world: World) -> None:
     world.settle()
     assert world.statuses() == [OrderStatus.FILLED]
     assert len(world.broker.submissions) == 1
+
+
+def test_a_fill_and_its_order_are_written_together(world: World) -> None:
+    """The tests above treat a journal call as atomic; here the second statement inside fails."""
+    world.strategy.targets = [D(5)]
+    world.broker.auto_fill = False
+    world.at_bar(0)
+    world.step()
+    world.broker.fill(world.broker.submissions[0], D(2))
+    world.journal.db.execute(
+        "CREATE TEMP TRIGGER fail BEFORE UPDATE ON orders BEGIN SELECT RAISE(ABORT, 'disk'); END"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="disk"):
+        world.step()
+    assert world.journal.position() == 0
+    world.restart()
+    world.step()
+    assert world.journal.position() == 2
 
 
 def test_restart_with_an_open_position_creates_no_duplicate_order(world: World) -> None:
